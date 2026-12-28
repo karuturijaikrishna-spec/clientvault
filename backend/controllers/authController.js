@@ -30,7 +30,7 @@ exports.register = async (req, res, next) => {
       name,
       email: email.toLowerCase(),
       password: hashedPassword,
-      role: 'staff',
+      role: 'viewer',
     });
 
     const token = generateToken(user);

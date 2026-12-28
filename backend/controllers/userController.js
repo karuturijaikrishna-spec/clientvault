@@ -36,6 +36,16 @@ const updateUserRole = async (req, res, next) => {
       return res.status(404).json({ success: false, error: 'User not found' });
     }
 
+    if (user.role === 'admin' && role !== 'admin') {
+      const adminCount = await User.countDocuments({ role: 'admin' });
+      if (adminCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          error: 'Cannot demote the last remaining admin. Promote another user to admin first.',
+        });
+      }
+    }
+
     const previousRole = user.role;
     user.role = role;
     await user.save();
@@ -67,10 +77,22 @@ const deleteUser = async (req, res, next) => {
       });
     }
 
-    const user = await User.findByIdAndDelete(req.params.id);
+    const user = await User.findById(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, error: 'User not found' });
     }
+
+    if (user.role === 'admin') {
+      const adminCount = await User.countDocuments({ role: 'admin' });
+      if (adminCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          error: 'Cannot delete the last remaining admin. Promote another user to admin first.',
+        });
+      }
+    }
+
+    await user.deleteOne();
 
     res.status(200).json({
       success: true,

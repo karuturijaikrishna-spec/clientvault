@@ -76,7 +76,9 @@ function setAuthPanel() {
   const subtitle = document.getElementById('auth-subtitle');
 
   title.textContent = isRegisterMode ? 'Create a ClientVault account' : 'Sign in to ClientVault';
-  subtitle.textContent = 'JWT-protected customer record management.';
+  subtitle.textContent = isRegisterMode
+    ? 'New accounts start as read-only Viewer (masked PII) until promoted by an admin.'
+    : 'JWT-protected customer record management.';
 }
 
 function showAuthView() {
@@ -276,10 +278,13 @@ async function loadUsers() {
   const data = await apiRequest('/users');
   const users = data.data || [];
   const roles = ['admin', 'manager', 'staff', 'viewer'];
+  const adminCount = users.filter((u) => u.role === 'admin').length;
+  const lastAdminTip = 'Assign another admin before changing or deleting this account.';
 
   tbody.innerHTML = users
     .map((u) => {
       const isSelf = u._id === currentUser?.id || u._id === currentUser?._id;
+      const isLastAdmin = u.role === 'admin' && adminCount <= 1;
       const options = roles
         .map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r.toUpperCase()}</option>`)
         .join('');
@@ -289,14 +294,14 @@ async function loadUsers() {
           <td class="px-6 py-4 font-medium text-white">${escapeHtml(u.name)}</td>
           <td class="px-6 py-4 font-mono text-xs sm:text-[13px] text-slate-300">${escapeHtml(u.email)}</td>
           <td class="px-6 py-4">
-            <select data-user-role="${u._id}" class="px-2.5 py-1.5 rounded-lg bg-[#131b2b] border border-slate-700 text-xs font-mono font-semibold text-white focus:outline-none focus:border-emerald-500">
+            <select data-user-role="${u._id}" data-prev-role="${u.role}" ${isLastAdmin ? `disabled title="${lastAdminTip}"` : ''} class="px-2.5 py-1.5 rounded-lg bg-[#131b2b] border border-slate-700 text-xs font-mono font-semibold text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed">
               ${options}
             </select>
           </td>
           <td class="px-6 py-4 text-right">
             ${isSelf
-              ? '<span class="text-xs text-slate-500 italic">Current User</span>'
-              : `<button data-delete-user="${u._id}" data-delete-user-name="${escapeHtml(u.email)}" class="px-3 py-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs text-red-300 transition">Delete</button>`}
+              ? `<span ${isLastAdmin ? `title="${lastAdminTip}"` : ''} class="text-xs text-slate-500 italic">Current User${isLastAdmin ? ' (Last Admin)' : ''}</span>`
+              : `<button data-delete-user="${u._id}" data-delete-user-name="${escapeHtml(u.email)}" ${isLastAdmin ? `disabled title="${lastAdminTip}"` : ''} class="px-3 py-1.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs text-red-300 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-red-500/10">Delete</button>`}
           </td>
         </tr>`;
     })
@@ -312,6 +317,7 @@ async function loadUsers() {
         showToast('User role updated');
         await loadUsers();
       } catch (err) {
+        select.value = select.dataset.prevRole;
         showToast(err.message, 'error');
         await loadUsers();
       }
@@ -506,7 +512,7 @@ document.getElementById('auth-form').addEventListener('submit', async (e) => {
     currentUser = data.user || data.data;
     showDashboardView();
     await loadCustomers();
-    showToast(isRegisterMode ? 'Account created' : 'Signed in successfully');
+    showToast(isRegisterMode ? 'Account created (Viewer role — read-only, masked PII)' : 'Signed in successfully');
   } catch (err) {
     showToast(err.message, 'error');
   }
