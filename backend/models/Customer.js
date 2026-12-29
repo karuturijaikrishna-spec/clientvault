@@ -18,6 +18,10 @@ const customerSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Phone number is required'],
       trim: true,
+      match: [
+        /^\+[1-9]\d{0,2}[\s-]?(?:\d[\s-]?){6,14}$/,
+        'Phone number must include an ISD code (e.g., +91 9876543210)',
+      ],
     },
     company: {
       type: String,

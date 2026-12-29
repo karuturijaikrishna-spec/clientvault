@@ -8,6 +8,7 @@ let currentUser = null;
 let allCustomers = [];
 let pendingDeleteId = null;
 
+const ISD_PHONE_REGEX = /^\+[1-9]\d{0,2}[\s-]?(?:\d[\s-]?){6,14}$/;
 const LOCK_ICON_SVG = `<svg class="w-3 h-3 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="9" rx="2" /><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4" /></svg>`;
 
 function showToast(message, type = 'success') {
@@ -423,6 +424,7 @@ function openCustomerModal(customerId = null) {
     deleteBtn.dataset.id = '';
     document.getElementById('customer-form').reset();
     document.getElementById('cust-id').value = '';
+    document.getElementById('cust-phone').value = '+91 ';
   }
 
   drawer.classList.remove('hidden');
@@ -608,6 +610,11 @@ document.getElementById('customer-form').addEventListener('submit', async (e) =>
     company: document.getElementById('cust-company').value.trim(),
     status: document.getElementById('cust-status').value,
   };
+
+  if (!ISD_PHONE_REGEX.test(payload.phone)) {
+    showToast('Phone number must include an ISD code (e.g., +91 9876543210)', 'error');
+    return;
+  }
 
   try {
     if (id) {
