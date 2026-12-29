@@ -424,7 +424,6 @@ function openCustomerModal(customerId = null) {
     deleteBtn.dataset.id = '';
     document.getElementById('customer-form').reset();
     document.getElementById('cust-id').value = '';
-    document.getElementById('cust-phone').value = '+91 ';
   }
 
   drawer.classList.remove('hidden');
@@ -603,16 +602,21 @@ document.getElementById('refresh-audit-btn').addEventListener('click', async () 
 document.getElementById('customer-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('cust-id').value;
+  let phone = document.getElementById('cust-phone').value.trim();
+  if (phone && !phone.startsWith('+')) {
+    phone = `+91 ${phone}`;
+  }
+
   const payload = {
     fullName: document.getElementById('cust-name').value.trim(),
     email: document.getElementById('cust-email').value.trim(),
-    phone: document.getElementById('cust-phone').value.trim(),
+    phone,
     company: document.getElementById('cust-company').value.trim(),
     status: document.getElementById('cust-status').value,
   };
 
   if (!ISD_PHONE_REGEX.test(payload.phone)) {
-    showToast('Phone number must include an ISD code (e.g., +91 9876543210)', 'error');
+    showToast('Please enter a valid phone number (e.g., 9876543210 or +1 4155550199)', 'error');
     return;
   }
 

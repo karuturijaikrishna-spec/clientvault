@@ -1,6 +1,13 @@
 const Customer = require('../models/Customer');
 const AuditLog = require('../models/AuditLog');
 
+// Helper: Default to +91 ISD code when user omits a leading '+'
+const normalizePhone = (phone = '') => {
+  const trimmed = String(phone).trim();
+  if (!trimmed) return '';
+  return trimmed.startsWith('+') ? trimmed : `+91 ${trimmed}`;
+};
+
 // Helper: Mask phone & email for 'staff' and 'viewer'
 const maskCustomerData = (customer, role) => {
   const obj = customer.toObject ? customer.toObject() : { ...customer };
@@ -27,7 +34,7 @@ const createCustomer = async (req, res, next) => {
     const customer = await Customer.create({
       fullName,
       email,
-      phone,
+      phone: normalizePhone(phone),
       company,
       status,
       createdBy: req.user._id,
@@ -108,7 +115,12 @@ const getCustomerById = async (req, res, next) => {
 // @route   PUT /api/customers/:id
 const updateCustomer = async (req, res, next) => {
   try {
-    const customer = await Customer.findByIdAndUpdate(req.params.id, req.body, {
+    const updateData = { ...req.body };
+    if (updateData.phone !== undefined) {
+      updateData.phone = normalizePhone(updateData.phone);
+    }
+
+    const customer = await Customer.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true,
     });
