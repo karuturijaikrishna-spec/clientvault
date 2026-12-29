@@ -615,8 +615,14 @@ document.getElementById('customer-form').addEventListener('submit', async (e) =>
     status: document.getElementById('cust-status').value,
   };
 
-  if (!ISD_PHONE_REGEX.test(payload.phone)) {
-    showToast('Please enter a valid phone number (e.g., 9876543210 or +1 4155550199)', 'error');
+  if (payload.phone.startsWith('+91')) {
+    const digits = payload.phone.slice(3).replace(/[\s-]/g, '');
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      showToast('Indian (+91) phone number must be 10 digits starting with 6-9', 'error');
+      return;
+    }
+  } else if (!ISD_PHONE_REGEX.test(payload.phone)) {
+    showToast('Please enter a valid ISD phone number (e.g., +1 4155550199)', 'error');
     return;
   }
 
