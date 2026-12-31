@@ -1,5 +1,4 @@
 const Customer = require('../models/Customer');
-const AuditLog = require('../models/AuditLog');
 
 // Helper: Default to +91 ISD code when user omits a leading '+'
 const normalizePhone = (phone = '') => {
@@ -38,12 +37,6 @@ const createCustomer = async (req, res, next) => {
       company,
       status,
       createdBy: req.user._id,
-    });
-
-    await AuditLog.create({
-      actor: req.user._id,
-      action: 'CUSTOMER_CREATE',
-      target: `${customer.fullName} (${customer.email})`,
     });
 
     res.status(201).json({
@@ -130,12 +123,6 @@ const updateCustomer = async (req, res, next) => {
       throw new Error('Customer not found');
     }
 
-    await AuditLog.create({
-      actor: req.user._id,
-      action: 'CUSTOMER_UPDATE',
-      target: `${customer.fullName} (${customer.email})`,
-    });
-
     res.status(200).json({
       success: true,
       message: 'Customer updated successfully',
@@ -155,12 +142,6 @@ const deleteCustomer = async (req, res, next) => {
       res.status(404);
       throw new Error('Customer not found');
     }
-
-    await AuditLog.create({
-      actor: req.user._id,
-      action: 'CUSTOMER_DELETE',
-      target: `${customer.fullName} (${customer.email})`,
-    });
 
     res.status(200).json({
       success: true,

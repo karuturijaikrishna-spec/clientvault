@@ -1,5 +1,4 @@
 const User = require('../models/User');
-const AuditLog = require('../models/AuditLog');
 
 const VALID_ROLES = ['admin', 'manager', 'staff', 'viewer'];
 
@@ -46,15 +45,8 @@ const updateUserRole = async (req, res, next) => {
       }
     }
 
-    const previousRole = user.role;
     user.role = role;
     await user.save();
-
-    await AuditLog.create({
-      actor: req.user._id,
-      action: 'USER_ROLE_CHANGE',
-      target: `${user.email} (${previousRole} -> ${role})`,
-    });
 
     res.status(200).json({
       success: true,

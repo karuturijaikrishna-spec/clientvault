@@ -253,17 +253,14 @@ function switchDashboardTab(tab) {
   const sections = {
     customers: document.getElementById('customers-section'),
     users: document.getElementById('users-section'),
-    audit: document.getElementById('audit-section'),
   };
   const tabs = {
     customers: document.getElementById('tab-customers'),
     users: document.getElementById('tab-users'),
-    audit: document.getElementById('tab-audit'),
   };
   const titles = {
     customers: 'Customer Overview',
     users: 'User Management',
-    audit: 'Audit Log',
   };
   const activeClass = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 transition';
   const idleClass = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 border border-transparent transition';
@@ -340,38 +337,6 @@ async function loadUsers() {
       }
     });
   });
-}
-
-async function loadAuditLogs() {
-  const tbody = document.getElementById('audit-tbody');
-  const emptyState = document.getElementById('audit-empty-state');
-  const data = await apiRequest('/audit');
-  const logs = data.data || [];
-
-  if (logs.length === 0) {
-    tbody.innerHTML = '';
-    emptyState.classList.remove('hidden');
-    return;
-  }
-  emptyState.classList.add('hidden');
-
-  tbody.innerHTML = logs
-    .map((log) => {
-      const actor = log.actor ? `${log.actor.name || ''} (${log.actor.email || ''})` : 'Unknown';
-      const ts = log.createdAt ? new Date(log.createdAt).toLocaleString() : '-';
-      return `
-        <tr class="hover:bg-slate-800/30 transition">
-          <td class="px-6 py-3.5 text-slate-400 font-mono whitespace-nowrap text-xs">${escapeHtml(ts)}</td>
-          <td class="px-6 py-3.5 text-slate-200">${escapeHtml(actor)}</td>
-          <td class="px-6 py-3.5">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase border bg-slate-800 border-slate-700 text-emerald-300">
-              ${escapeHtml(log.action)}
-            </span>
-          </td>
-          <td class="px-6 py-3.5 font-mono text-xs text-slate-300">${escapeHtml(log.target)}</td>
-        </tr>`;
-    })
-    .join('');
 }
 
 // Slide-over Customer Drawer
@@ -578,22 +543,6 @@ document.getElementById('tab-users').addEventListener('click', async () => {
   switchDashboardTab('users');
   try {
     await loadUsers();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-});
-document.getElementById('tab-audit').addEventListener('click', async () => {
-  switchDashboardTab('audit');
-  try {
-    await loadAuditLogs();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
-});
-document.getElementById('refresh-audit-btn').addEventListener('click', async () => {
-  try {
-    await loadAuditLogs();
-    showToast('Audit logs refreshed');
   } catch (err) {
     showToast(err.message, 'error');
   }
